@@ -66,7 +66,7 @@
 
         <section class="fileguard-app" id="fileguard-app" lang="en" aria-labelledby="app-title">
           <div class="app-heading"><div><p class="eyebrow">Try the application</p><h3 id="app-title">Check your file.</h3></div><span class="app-runtime" id="runtime-status" role="status">Python loads when you calculate a hash.</span></div>
-          <p class="app-intro">Calculate a SHA-256 fingerprint and compare it with a reference hash from a source you trust. Your file stays in your browser.</p>
+          <p class="app-intro">Calculate a SHA-256 fingerprint, compare two files or check a trusted reference hash. Download a report to keep the result. Your files stay in your browser.</p>
           <noscript><p class="is-error">Enable JavaScript to load Python and use FileGuard.</p></noscript>
           <form id="fileguard-form" aria-busy="false">
             <div class="app-columns">
@@ -76,19 +76,32 @@
                 <p class="field-help" id="file-limit">Any file type · Maximum size: 25 MiB</p>
                 <p class="file-info" id="file-info">No file selected.</p>
                 <button type="submit" class="button button-primary" id="calculate-button" disabled>Calculate hash</button>
-                <p class="field-help sample-link">Need a test file? <a class="text-link" href="examples/sample.txt" download>Download sample.txt</a></p>
+                <p class="field-help sample-link">Test files: <a class="text-link" href="examples/sample.txt" download>Original sample</a> · <a class="text-link" href="examples/sample-modified.txt" download>Modified sample</a></p>
               </div>
               <div class="compare-step">
-                <label class="field-label" for="expected-hash">Reference SHA-256 <span class="optional">(optional)</span></label>
-                <textarea id="expected-hash" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="reference-help comparison-result" placeholder="Paste a reference hash to check for a match"></textarea>
-                <p class="field-help" id="reference-help">64 hexadecimal characters. Uppercase and lowercase are accepted.</p>
+                <label class="field-label" for="comparison-mode">Comparison method</label>
+                <div class="select-field"><select id="comparison-mode"><option value="reference">Reference hash</option><option value="files">Two files</option></select></div>
+                <div id="reference-fields">
+                  <label class="field-label" for="expected-hash">Reference SHA-256 <span class="optional">(optional)</span></label>
+                  <textarea id="expected-hash" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="reference-help comparison-result" placeholder="Paste a reference hash to check for a match"></textarea>
+                  <p class="field-help" id="reference-help">64 hexadecimal characters. Uppercase and lowercase are accepted.</p>
+                </div>
+                <div id="second-file-fields" hidden>
+                  <label class="field-label" for="second-file-input">Select the second file</label>
+                  <input type="file" id="second-file-input" aria-describedby="second-file-limit second-file-info">
+                  <p class="field-help" id="second-file-limit">Any file type · Maximum size: 25 MiB</p>
+                  <p class="file-info" id="second-file-info">No file selected.</p>
+                  <p class="field-help">Compare files calculates both hashes. File names can differ; only the contents are checked.</p>
+                </div>
                 <button type="button" class="button button-secondary" id="compare-button" disabled>Compare hashes</button>
                 <p class="comparison-result" id="comparison-result" role="status"></p>
               </div>
             </div>
             <div class="hash-result" id="hash-result" hidden>
-              <div class="hash-result-heading"><label class="field-label" for="hash-output">Your file's SHA-256</label><button type="button" class="button button-secondary" id="copy-button" disabled>Copy hash</button></div>
+              <div class="hash-result-heading"><label class="field-label" for="hash-output">Your file's SHA-256</label><div class="result-actions"><button type="button" class="button button-secondary" id="copy-button" disabled>Copy hash</button><button type="button" class="button button-secondary" id="download-button" disabled>Download report</button></div></div>
               <textarea id="hash-output" readonly rows="2" spellcheck="false"></textarea>
+              <div class="second-hash-result" id="second-hash-result" hidden><label class="field-label" for="second-hash-output">Second file's SHA-256</label><textarea id="second-hash-output" readonly rows="2" spellcheck="false"></textarea></div>
+              <p class="field-help">The report includes the calculated file details and the latest completed comparison. Without a comparison, it says "Not compared".</p>
             </div>
             <p class="app-message" id="app-message" role="status"></p>
           </form>

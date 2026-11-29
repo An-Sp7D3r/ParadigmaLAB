@@ -8,7 +8,7 @@ async function initializePython() {
   const response = await fetch("fileguard.py");
   if (!response.ok) throw new Error("Could not load fileguard.py.");
   python.FS.writeFile("fileguard.py", await response.text());
-  python.runPython("from fileguard import calculate_hash, compare_hashes");
+  python.runPython("import json\nfrom fileguard import calculate_hash, compare_hashes, create_report");
   return python;
 }
 
@@ -37,6 +37,13 @@ self.onmessage = async ({ data }) => {
       } finally {
         python.globals.delete("actual_hash");
         python.globals.delete("expected_hash");
+      }
+    } else if (type === "report") {
+      python.globals.set("report_data", JSON.stringify(data.report));
+      try {
+        result = python.runPython("create_report(**json.loads(report_data))");
+      } finally {
+        python.globals.delete("report_data");
       }
     } else {
       throw new Error("Unknown FileGuard request.");

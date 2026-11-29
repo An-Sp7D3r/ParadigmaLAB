@@ -1,8 +1,9 @@
 # Portafolio y FileGuard — ParadigmaLAB
 
 Proyecto académico en Python para verificar la integridad de archivos mediante
-SHA-256. FileGuard calcula la huella de un archivo y permite compararla con una
-referencia desde el portafolio estático de Moises Medina Sanchez. Python se
+SHA-256. FileGuard calcula huellas, compara dos archivos o una huella de
+referencia y genera reportes descargables desde el portafolio estático de Moises
+Medina Sanchez. Python se
 ejecuta en el navegador con Pyodide. La versión de consola también se conserva.
 La publicación en GitHub Pages sigue pendiente.
 
@@ -30,6 +31,34 @@ pero la ejecución de Python requiere HTTP local o HTTPS, como GitHub Pages.
 5. Sustituye la referencia por 64 ceros y compara de nuevo: aparecerá **Mismatch**.
    También puedes modificar una copia del archivo y compararla con la huella
    original para comprobar el cambio.
+
+### Comparar dos archivos
+
+1. Selecciona el archivo original en **Select your file**.
+2. En **Comparison method**, elige **Two files**.
+3. Selecciona el segundo archivo y pulsa **Compare files**. No hace falta
+   calcular previamente la primera huella: el botón calcula las necesarias.
+4. Se muestran ambas huellas y el resultado **Match** o **Mismatch**.
+
+Para una prueba reproducible, selecciona `examples/sample.txt` en ambos campos:
+debe aparecer **Match**. Después selecciona `examples/sample-modified.txt` como
+segundo archivo y vuelve a comparar: debe aparecer **Mismatch**. El archivo
+modificado contiene `abd`, sin salto de línea. El nombre del archivo no
+interviene en el cálculo.
+
+### Descargar un reporte
+
+Después de calcular una huella o completar una comparación, pulsa **Download
+report**. Se solicita la descarga de un `.txt` generado por Python con el nombre,
+tamaño en bytes, SHA-256 y fecha de cálculo en UTC. Si hay una comparación
+vigente, también incluye la referencia o los datos del segundo archivo, la fecha
+de comparación y el resultado.
+
+Si no has comparado, el reporte indica **Not compared**. Cambiar de archivo
+original elimina sus resultados. Cambiar la referencia, el segundo archivo o
+el método elimina la comparación anterior, por lo que el reporte del archivo
+original vuelve a indicar **Not compared** hasta completar una nueva
+comparación. No se guarda el contenido de los archivos en el reporte.
 
 La web necesita JavaScript y conexión a internet para descargar Pyodide
 314.0.8 desde jsDelivr. No necesitas instalar paquetes con `pip` ni instalar
@@ -73,10 +102,14 @@ código 1. Una ejecución correcta termina con código 0.
 - `fileguard.py`: `calculate_hash(content: bytes) -> str` calcula la huella sin
   pedir datos, leer archivos ni imprimir. `compare_hashes(actual_hash,
   expected_hash)` valida y compara dos huellas. Ambas funciones se reutilizan
-  desde el navegador. `main()` se encarga de la consola y de los errores de
+  desde el navegador. `create_report(...)` genera el texto del reporte a partir
+  de los datos calculados y vuelve a determinar el resultado de la comparación
+  desde las huellas. `main()` se encarga de la consola y de los errores de
   lectura. El bloque `if __name__ == "__main__"` permite importar el módulo sin
   iniciar la consola.
 - `examples/sample.txt`: archivo de prueba reproducible.
+- `examples/sample-modified.txt`: ejemplo con contenido distinto para comprobar
+  el resultado Mismatch.
 - `tests/test_fileguard.py`: pruebas del núcleo de Python y de la consola.
 - `.gitignore`: excluye cachés, entornos virtuales, artefactos de Python y la
   carpeta local de trabajo temporal `work/`.
@@ -89,10 +122,12 @@ Desde esta carpeta, sin instalar dependencias:
 python -m unittest discover -s tests -v
 ```
 
-Las ocho pruebas cubren huellas conocidas, contenido vacío y binario, comparación
+Las trece pruebas cubren huellas conocidas, contenido vacío y binario, comparación
 con referencias en mayúsculas y espacios exteriores, diferencias de contenido,
 referencias inválidas, ejecución de consola, errores de lectura e importación
-independiente. La sintaxis de JavaScript se puede comprobar con Node.js:
+independiente, reportes sin comparación, reportes con referencia o dos archivos,
+datos inválidos y nombres con saltos de línea. La sintaxis de JavaScript se puede
+comprobar con Node.js:
 
 ```powershell
 node --check fileguard.js
@@ -102,7 +137,10 @@ node --check fileguard-worker.js
 Durante el desarrollo también se ejecutaron el worker y los manejadores de la
 interfaz en Node.js con Pyodide real y un DOM simulado. Se verificaron cálculo,
 comparación, referencias inválidas, cambio de archivo, límite de tamaño, error
-de lectura, fallo del worker y copia manual. Esta comprobación no sustituye una
+de lectura, fallo del worker, copia manual, comparación de dos archivos y el
+texto de los reportes generado como Blob para la descarga. También se comprobó
+la invalidación de comparaciones y reportes al cambiar las selecciones durante
+una operación. Esta comprobación no sustituye una
 revisión visual en un navegador, que sigue pendiente por la limitación de
 conexión de la herramienta utilizada.
 
@@ -178,6 +216,25 @@ con `git log --oneline`.
   integración temporales con Pyodide real en Node.js y controles simulados.
   Todas pasaron. La herramienta de navegador volvió a fallar al conectarse;
   no se afirma haber realizado una revisión visual ni una prueba manual de la web.
+
+### 28 de noviembre de 2026 — comparación de archivos y reportes
+
+- El usuario pidió implementar las dos mejoras propuestas: comparar dos
+  archivos directamente y descargar un reporte de la comprobación.
+- Se conservaron el cálculo individual y la comparación con referencia. Se
+  añadió un selector del método de comparación y una segunda selección de
+  archivo; las huellas y la comparación siguen ejecutándose en Python.
+- Se decidió generar también el reporte en Python. Los metadatos corresponden
+  al último cálculo completado; las fechas se expresan en UTC. El reporte
+  conserva ambas huellas al comparar archivos y usa Not compared cuando no hay
+  una comparación vigente.
+- Para evitar confusiones, cambiar las selecciones invalida los resultados
+  correspondientes. Una operación que termina después de un cambio no muestra
+  la comparación anterior ni descarga un reporte desactualizado.
+- Se añadieron cinco pruebas de Python y un archivo de ejemplo modificado.
+  Las trece pruebas pasaron, al igual que las comprobaciones de integración
+  temporales con Pyodide real, controles simulados y contenido de los Blobs de
+  reporte. La descarga manual y la revisión visual en navegador siguen pendientes.
 
 La vinculación local y los commits locales no publican cambios en GitHub.
 La aplicación y el portafolio están preparados localmente; la revisión manual de

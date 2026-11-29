@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from fileguard import calculate_hash, compare_hashes
+from fileguard import calculate_hash, compare_hashes, create_report
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_HASH = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -34,6 +34,47 @@ class FileGuardTests(unittest.TestCase):
                     compare_hashes(SAMPLE_HASH, value)
                 with self.assertRaises(ValueError):
                     compare_hashes(value, SAMPLE_HASH)
+
+    def test_report_without_comparison(self):
+        report = create_report("sample.txt", 3, SAMPLE_HASH, "2026-11-29T03:00:00Z")
+        self.assertIn("File: sample.txt\nSize: 3 bytes", report)
+        self.assertIn("Checked at (UTC): 2026-11-29T03:00:00Z", report)
+        self.assertIn(f"SHA-256: {SAMPLE_HASH}", report)
+        self.assertIn("Comparison: Not compared", report)
+        self.assertNotIn("Comparison: Match", report)
+
+    def test_report_with_reference(self):
+        report = create_report("sample.txt", 3, SAMPLE_HASH, "checked",
+                               reference_hash=" " + SAMPLE_HASH.upper() + " ",
+                               compared_at="compared")
+        self.assertIn("Comparison mode: Reference hash", report)
+        self.assertIn(f"Reference SHA-256: {SAMPLE_HASH}", report)
+        self.assertIn("Compared at (UTC): compared", report)
+        self.assertIn("Comparison: Match", report)
+
+    def test_report_with_two_different_files(self):
+        other_hash = calculate_hash(b"abd")
+        report = create_report("original.txt", 3, SAMPLE_HASH, "checked",
+                               reference_hash=other_hash,
+                               comparison_file_name="modified.txt",
+                               comparison_file_size=3, compared_at="compared")
+        self.assertIn("Comparison mode: Two files", report)
+        self.assertIn("Comparison file: modified.txt", report)
+        self.assertIn("Comparison file size: 3 bytes", report)
+        self.assertIn(f"Comparison file SHA-256: {other_hash}", report)
+        self.assertIn("Comparison: Mismatch", report)
+
+    def test_report_rejects_invalid_data(self):
+        with self.assertRaises(ValueError):
+            create_report("sample.txt", 3, "invalid", "checked")
+        with self.assertRaises(ValueError):
+            create_report("sample.txt", 3, SAMPLE_HASH, "checked", reference_hash="bad")
+        with self.assertRaises(ValueError):
+            create_report("sample.txt", -1, SAMPLE_HASH, "checked")
+
+    def test_report_keeps_file_names_on_one_line(self):
+        report = create_report("sample\nname.txt", 3, SAMPLE_HASH, "checked")
+        self.assertIn("File: sample name.txt\n", report)
 
     def test_sample_console(self):
         self.assertEqual((ROOT / "examples/sample.txt").read_bytes(), b"abc")
