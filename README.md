@@ -14,12 +14,14 @@ Repositorio: [An-Sp7D3r/ParadigmaLAB](https://github.com/An-Sp7D3r/ParadigmaLAB)
 Desde esta carpeta, inicia un servidor local con Python 3:
 
 ```powershell
-python -m http.server 8000 --bind 127.0.0.1
+python serve.py
 ```
 
 Visita `http://127.0.0.1:8000/` y pulsa **Probar FileGuard**. Para detener el
 servidor, pulsa `Ctrl+C`. Abrir el HTML con doble clic muestra el portafolio,
 pero la ejecución de Python requiere HTTP local o HTTPS, como GitHub Pages.
+Usa `serve.py` para la prueba local: fija los tipos de contenido de los módulos
+JavaScript y WebAssembly, que pueden variar al usar el servidor genérico en Windows.
 
 1. En **Select your file**, selecciona `examples/sample.txt`.
 2. Pulsa **Calculate hash**. La primera vez se descarga el intérprete de Python.
@@ -99,6 +101,7 @@ código 1. Una ejecución correcta termina con código 0.
 ## Organización actual
 
 - `index.html` y `styles.css`: contenido y diseño adaptable del portafolio.
+- `serve.py`: servidor local con los tipos MIME necesarios para los módulos y Wasm.
 - `fileguard.js`: selección y lectura del archivo, controles y mensajes de la web.
 - `fileguard-worker.js`: carga Pyodide e importa el módulo Python en un Web Worker.
 - `fileguard.py`: `calculate_hash(content: bytes) -> str` calcula la huella sin
@@ -291,3 +294,7 @@ siguen pendientes; estas últimas se aplazaron por decisión del usuario.
 - Las catorce pruebas de Python y las comprobaciones de entorno e integración
   con Pyodide real pasaron. No se afirma haber completado una prueba visual o
   de interacción dentro de un navegador mediante la herramienta no disponible.
+- Al añadir una comprobación explícita del tipo MIME de `.mjs`, se detectó que
+  el servidor genérico en este Windows lo entregaba como text/plain. Se añadió
+  `serve.py` y la prueba HTTP utiliza su manejador para verificar text/javascript
+  y application/wasm. GitHub Pages ya servía los módulos con el tipo correcto.

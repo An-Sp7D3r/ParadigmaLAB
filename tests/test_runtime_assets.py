@@ -2,16 +2,18 @@
 
 import hashlib
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 import unittest
 from urllib.request import urlopen
 
+from serve import FileGuardHandler
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class RuntimeHandler(SimpleHTTPRequestHandler):
+class RuntimeHandler(FileGuardHandler):
     def translate_path(self, path):
         return super().translate_path(path.removeprefix("/ParadigmaLAB"))
 
