@@ -224,3 +224,6 @@ __marimo__/
 
 # Local FileGuard scratch files
 /work/
+
+# Generated review packages
+/outputs/
