@@ -3,10 +3,11 @@ const PYODIDE_BASE_URL = new URL("./vendor/pyodide/", self.location.href).href;
 let runtime;
 
 async function initializePython() {
+  let loadPyodide;
   try {
-    importScripts(`${PYODIDE_BASE_URL}pyodide.js`);
-  } catch {
-    throw new Error("Could not load Python from this site. Reload the page and try again.");
+    ({ loadPyodide } = await import("./vendor/pyodide/pyodide.mjs"));
+  } catch (error) {
+    throw new Error(`Could not load the Python module: ${error.message}`);
   }
   const python = await loadPyodide({ indexURL: PYODIDE_BASE_URL });
   const response = await fetch("fileguard.py");

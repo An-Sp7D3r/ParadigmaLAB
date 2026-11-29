@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
-const { loadPyodide } = require("../vendor/pyodide/pyodide.js");
+let loadPyodide;
 
 const sampleHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 let lastReply;
@@ -13,7 +13,7 @@ const downloads = [];
 const blobs = new Map();
 const pythonContext = vm.createContext({
   console, Uint8Array, URL,
-  importScripts: (url) => assert.equal(url, "https://example.test/ParadigmaLAB/vendor/pyodide/pyodide.js"),
+  importScripts: () => { throw new TypeError("importScripts is unavailable in module workers"); },
   loadPyodide: (options) => {
     assert.equal(options.indexURL, "https://example.test/ParadigmaLAB/vendor/pyodide/");
     return loadPyodide({ indexURL: path.resolve("vendor/pyodide") + path.sep });
@@ -22,9 +22,43 @@ const pythonContext = vm.createContext({
     assert.equal(url, "fileguard.py");
     return { ok: true, text: async () => fs.readFileSync("fileguard.py", "utf8") };
   },
-  self: { location: { href: "https://example.test/ParadigmaLAB/fileguard-worker.js?v=local-runtime-1" }, postMessage: (reply) => { lastReply = reply; } },
+  self: { location: { href: "https://example.test/ParadigmaLAB/fileguard-worker.js?v=module-runtime-2" }, postMessage: (reply) => { lastReply = reply; } },
 });
-vm.runInContext(fs.readFileSync("fileguard-worker.js", "utf8"), pythonContext);
+const loaderModule = new vm.SyntheticModule(["loadPyodide"], function() {
+  this.setExport("loadPyodide", pythonContext.loadPyodide);
+}, { context: pythonContext });
+vm.runInContext(fs.readFileSync("fileguard-worker.js", "utf8"), pythonContext, {
+  importModuleDynamically: (specifier) => {
+    assert.equal(specifier, "./vendor/pyodide/pyodide.mjs");
+    return loaderModule;
+  },
+});
+
+async function checkWorkerEnvironments() {
+  function makeContext(moduleWorker) {
+    class WorkerGlobalScope {}
+    return vm.createContext({
+      console, URL, WebAssembly, WorkerGlobalScope,
+      self: new WorkerGlobalScope(),
+      navigator: { userAgent: "Chrome" },
+      importScripts: () => {
+        if (moduleWorker) throw new TypeError("importScripts is unavailable in module workers");
+      },
+    });
+  }
+  // Execute the actual browser environment detection that Node-only tests missed.
+  const legacyLoader = fs.readFileSync("vendor/pyodide/pyodide.js", "utf8");
+  assert.throws(() => vm.runInContext(legacyLoader, makeContext(false)),
+    /Classic web workers are not supported/);
+  const esmLoader = new vm.SourceTextModule(fs.readFileSync("vendor/pyodide/pyodide.mjs", "utf8"), {
+    context: makeContext(true),
+    identifier: "https://example.test/ParadigmaLAB/vendor/pyodide/pyodide.mjs",
+  });
+  await esmLoader.link(() => { throw new Error("Unexpected static dependency"); });
+  await esmLoader.evaluate();
+  assert.equal(typeof esmLoader.namespace.loadPyodide, "function");
+  console.log("PASS: actual Pyodide browser detection rejects a classic worker and accepts the ES module worker environment");
+}
 
 async function request(type, payload = {}) {
   await pythonContext.self.onmessage({ data: { id: ++postedRequests, type, ...payload } });
@@ -54,6 +88,10 @@ class Element {
 }
 
 async function main() {
+  await checkWorkerEnvironments();
+  ({ loadPyodide } = await import("../vendor/pyodide/pyodide.mjs"));
+  await loaderModule.link(() => { throw new Error("Unexpected dependency"); });
+  await loaderModule.evaluate();
   assert.equal((await request("initialize")).result, "ready");
   for (const content of [Buffer.from("abc"), Buffer.alloc(0), Buffer.from(Array.from({ length: 256 }, (_, i) => i))]) {
     const buffer = Uint8Array.from(content).buffer;
@@ -88,7 +126,11 @@ async function main() {
       },
     },
     Worker: class {
-      constructor(url) { assert.equal(url, "fileguard-worker.js?v=local-runtime-1"); activeWorker = this; }
+      constructor(url, options) {
+        assert.equal(url, "fileguard-worker.js?v=module-runtime-2");
+        assert.equal(options.type, "module");
+        activeWorker = this;
+      }
       async postMessage(data) {
         await pythonContext.self.onmessage({ data });
         this.onmessage({ data: lastReply });

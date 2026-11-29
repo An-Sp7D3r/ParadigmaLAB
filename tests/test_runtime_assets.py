@@ -37,6 +37,9 @@ class RuntimeAssetTests(unittest.TestCase):
                         if name.endswith(".wasm"):
                             self.assertEqual(response.headers.get_content_type(),
                                              "application/wasm")
+                        if name.endswith((".js", ".mjs")):
+                            self.assertIn(response.headers.get_content_type(),
+                                          ("application/javascript", "text/javascript"))
                         self.assertEqual(hashlib.sha256(response.read()).hexdigest(),
                                          expected_hash)
         finally:

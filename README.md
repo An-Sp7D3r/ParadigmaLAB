@@ -113,7 +113,7 @@ código 1. Una ejecución correcta termina con código 0.
 - `examples/sample-modified.txt`: ejemplo con contenido distinto para comprobar
   el resultado Mismatch.
 - `tests/test_fileguard.py`: pruebas del núcleo de Python y de la consola.
-- `tests/test_runtime_assets.py`: comprueba por HTTP los cinco archivos del
+- `tests/test_runtime_assets.py`: comprueba por HTTP los archivos del
   intérprete, su contenido y el tipo MIME de WebAssembly bajo una subruta.
 - `tests/test_web.cjs`: prueba el worker y los controles con Pyodide real en
   Node.js, usando un DOM simulado.
@@ -142,17 +142,21 @@ comprobar con Node.js:
 ```powershell
 node --check fileguard.js
 node --check fileguard-worker.js
-node tests/test_web.cjs
+node --experimental-vm-modules tests/test_web.cjs
 ```
 
 La prueba de Node.js ejecuta el worker y los manejadores de la interfaz con
-Pyodide real y un DOM simulado. No necesita descargar dependencias. Verifica cálculo,
+Pyodide real y un DOM simulado. No necesita descargar dependencias. También
+ejecuta la detección de entorno del cargador original en contextos de worker:
+reproduce el rechazo del worker clásico y verifica que el cargador ES Modules
+acepta el entorno de worker de tipo módulo. Verifica cálculo,
 comparación, referencias inválidas, cambio de archivo, límite de tamaño, error
 de lectura, fallo del worker, copia manual, comparación de dos archivos y el
 texto de los reportes generado como Blob para la descarga. También se comprobó
 la invalidación de comparaciones y reportes al cambiar las selecciones durante
 una operación. Esta comprobación no sustituye una
-revisión en un navegador: importScripts y los controles se simulan. La prueba
+revisión en un navegador: la carga de módulos y los controles se simulan en
+la prueba funcional. La prueba de entorno evalúa el cargador original y la prueba
 HTTP comprueba por separado la publicación local de los recursos. La conexión
 de la herramienta de navegador no estuvo disponible durante el desarrollo.
 
@@ -267,3 +271,23 @@ con `git log --oneline`.
 El sitio ya está publicado en GitHub Pages. La comprobación manual completa de
 la aplicación en el navegador y la incorporación de foto y presentación personal
 siguen pendientes; estas últimas se aplazaron por decisión del usuario.
+
+### 28 de noviembre de 2026 — corrección del tipo de worker
+
+- El usuario volvió a informar del fallo tras publicar el intérprete local.
+  Se inspeccionó el código distribuido de Pyodide y la
+  [guía oficial de workers](https://pyodide.org/en/stable/usage/webworker.html):
+  Pyodide 314 requiere un worker de tipo módulo y rechaza los workers clásicos.
+- La corrección anterior había cambiado el alojamiento, pero mantenía
+  importScripts y el worker clásico. Esa incompatibilidad era la causa que no
+  cubrían las pruebas anteriores en Node.js. No se atribuye el fallo al archivo
+  que seleccionó el usuario ni a un bloqueo del CDN sin evidencia.
+- Se cambió el constructor a `{ type: "module" }` y se utiliza el cargador
+  `pyodide.mjs` mediante importación de módulos desde el mismo sitio. Si la
+  importación falla, se conserva el detalle original en el mensaje de error.
+- Se añadió una regresión que ejecuta la detección de entorno del cargador real:
+  falla con un worker clásico y acepta el entorno de módulo. Las pruebas de los
+  controles también exigen que FileGuard cree un worker con ese tipo.
+- Las catorce pruebas de Python y las comprobaciones de entorno e integración
+  con Pyodide real pasaron. No se afirma haber completado una prueba visual o
+  de interacción dentro de un navegador mediante la herramienta no disponible.
