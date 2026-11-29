@@ -15,6 +15,7 @@
       <nav aria-label="Navegación principal">
         <a href="#estudios">Estudios</a>
         <a href="#proyectos">Proyectos</a>
+        <a href="#fileguard-app">FileGuard</a>
         <a href="https://github.com/An-Sp7D3r" target="_blank" rel="noopener noreferrer">GitHub <span class="sr-only">(abre una nueva pestaña)</span></a>
       </nav>
     </header>
@@ -53,15 +54,46 @@
             <span class="status status-current">En desarrollo</span>
             <h3 id="fileguard-title">FileGuard<span aria-hidden="true">.</span></h3>
             <p>Una herramienta en Python para calcular la huella SHA-256 de un archivo: la base para comprobar si su contenido ha cambiado.</p>
-            <p class="project-note">La versión de consola ya funciona. La comparación de huellas y su integración en el navegador son los próximos avances.</p>
+            <p class="project-note">Calcula y compara huellas en esta página. Python se ejecuta en tu navegador y el archivo se procesa localmente.</p>
             <div class="project-tags"><span>Python</span><span>SHA-256</span><span>Integridad de archivos</span></div>
-            <div class="project-actions"><a class="button button-primary" href="fileguard.py" download>Descargar Python</a><a class="text-link" href="https://github.com/An-Sp7D3r/ParadigmaLAB" target="_blank" rel="noopener noreferrer">Repositorio del proyecto<span class="sr-only"> (abre una nueva pestaña)</span></a></div>
+            <div class="project-actions"><a class="button button-primary" href="#fileguard-app">Probar FileGuard</a><a class="text-link" href="fileguard.py" download>Descargar Python</a><a class="text-link" href="https://github.com/An-Sp7D3r/ParadigmaLAB" target="_blank" rel="noopener noreferrer">Repositorio del proyecto<span class="sr-only"> (abre una nueva pestaña)</span></a></div>
           </div>
           <div class="terminal">
             <div class="terminal-heading"><span class="terminal-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>fileguard.py</span></div>
             <div class="terminal-content"><p><span class="terminal-prompt">$</span> python fileguard.py</p><p class="terminal-muted">Enter the file path:</p><p>examples/sample.txt</p><p class="terminal-label">SHA-256</p><code>ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad</code><p class="terminal-caption">Ejemplo de salida · versión de consola</p></div>
           </div>
         </article>
+
+        <section class="fileguard-app" id="fileguard-app" lang="en" aria-labelledby="app-title">
+          <div class="app-heading"><div><p class="eyebrow">Try the application</p><h3 id="app-title">Check your file.</h3></div><span class="app-runtime" id="runtime-status" role="status">Python loads when you calculate a hash.</span></div>
+          <p class="app-intro">Calculate a SHA-256 fingerprint and compare it with a reference hash from a source you trust. Your file stays in your browser.</p>
+          <noscript><p class="is-error">Enable JavaScript to load Python and use FileGuard.</p></noscript>
+          <form id="fileguard-form" aria-busy="false">
+            <div class="app-columns">
+              <div class="file-step">
+                <label class="field-label" for="file-input">Select your file</label>
+                <input type="file" id="file-input" aria-describedby="file-limit file-info">
+                <p class="field-help" id="file-limit">Any file type · Maximum size: 25 MiB</p>
+                <p class="file-info" id="file-info">No file selected.</p>
+                <button type="submit" class="button button-primary" id="calculate-button" disabled>Calculate hash</button>
+                <p class="field-help sample-link">Need a test file? <a class="text-link" href="examples/sample.txt" download>Download sample.txt</a></p>
+              </div>
+              <div class="compare-step">
+                <label class="field-label" for="expected-hash">Reference SHA-256 <span class="optional">(optional)</span></label>
+                <textarea id="expected-hash" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="reference-help comparison-result" placeholder="Paste a reference hash to check for a match"></textarea>
+                <p class="field-help" id="reference-help">64 hexadecimal characters. Uppercase and lowercase are accepted.</p>
+                <button type="button" class="button button-secondary" id="compare-button" disabled>Compare hashes</button>
+                <p class="comparison-result" id="comparison-result" role="status"></p>
+              </div>
+            </div>
+            <div class="hash-result" id="hash-result" hidden>
+              <div class="hash-result-heading"><label class="field-label" for="hash-output">Your file's SHA-256</label><button type="button" class="button button-secondary" id="copy-button" disabled>Copy hash</button></div>
+              <textarea id="hash-output" readonly rows="2" spellcheck="false"></textarea>
+            </div>
+            <p class="app-message" id="app-message" role="status"></p>
+          </form>
+          <p class="app-footnote">The first calculation downloads the Python runtime and needs an internet connection. File contents are not uploaded.</p>
+        </section>
 
         <h3 class="subheading">Proyectos previos</h3>
         <div class="project-grid">
@@ -75,5 +107,6 @@
     </main>
 
     <footer class="site-footer wrap"><div><span class="footer-name">Moises Medina Sanchez</span><p>Seguridad en informática y redes · Universidad Madero</p></div><a class="text-link" href="https://github.com/An-Sp7D3r" target="_blank" rel="noopener noreferrer">Mi perfil de GitHub<span class="sr-only"> (abre una nueva pestaña)</span></a></footer>
+    <script src="fileguard.js" defer></script>
   </body>
 </html>
