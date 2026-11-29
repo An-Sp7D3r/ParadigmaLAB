@@ -1,0 +1,4 @@
+# Preserve the exact upstream runtime bytes and checksums on every platform.
+vendor/pyodide/pyodide.* -text
+vendor/pyodide/pyodide-lock.json -text
+vendor/pyodide/python_stdlib.zip -text

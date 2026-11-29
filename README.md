@@ -5,7 +5,7 @@ SHA-256. FileGuard calcula huellas, compara dos archivos o una huella de
 referencia y genera reportes descargables desde el portafolio estático de Moises
 Medina Sanchez. Python se
 ejecuta en el navegador con Pyodide. La versión de consola también se conserva.
-La publicación en GitHub Pages sigue pendiente.
+Sitio publicado: [Abrir el portafolio y FileGuard](https://an-sp7d3r.github.io/ParadigmaLAB/).
 
 Repositorio: [An-Sp7D3r/ParadigmaLAB](https://github.com/An-Sp7D3r/ParadigmaLAB).
 
@@ -60,8 +60,10 @@ el método elimina la comparación anterior, por lo que el reporte del archivo
 original vuelve a indicar **Not compared** hasta completar una nueva
 comparación. No se guarda el contenido de los archivos en el reporte.
 
-La web necesita JavaScript y conexión a internet para descargar Pyodide
-314.0.8 desde jsDelivr. No necesitas instalar paquetes con `pip` ni instalar
+La web necesita JavaScript. Pyodide 314.0.8 se incluye en `vendor/pyodide/` y se
+descarga desde el mismo sitio que la página, sin acceder al CDN de jsDelivr
+durante el uso. El intérprete ocupa aproximadamente 13 MiB. No necesitas instalar
+paquetes con `pip` ni instalar
 Python en el equipo que visita el sitio publicado. El archivo elegido se lee
 localmente y no se envía a un servidor. Los archivos de la aplicación y el
 intérprete sí se descargan por la red.
@@ -111,6 +113,13 @@ código 1. Una ejecución correcta termina con código 0.
 - `examples/sample-modified.txt`: ejemplo con contenido distinto para comprobar
   el resultado Mismatch.
 - `tests/test_fileguard.py`: pruebas del núcleo de Python y de la consola.
+- `tests/test_runtime_assets.py`: comprueba por HTTP los cinco archivos del
+  intérprete, su contenido y el tipo MIME de WebAssembly bajo una subruta.
+- `tests/test_web.cjs`: prueba el worker y los controles con Pyodide real en
+  Node.js, usando un DOM simulado.
+- `vendor/pyodide/`: intérprete sin modificar, licencias de Pyodide y CPython,
+  y sumas SHA-256 de los archivos distribuidos.
+- `.nojekyll`: permite publicar directamente los archivos estáticos en Pages.
 - `.gitignore`: excluye cachés, entornos virtuales, artefactos de Python y la
   carpeta local de trabajo temporal `work/`.
 
@@ -122,27 +131,30 @@ Desde esta carpeta, sin instalar dependencias:
 python -m unittest discover -s tests -v
 ```
 
-Las trece pruebas cubren huellas conocidas, contenido vacío y binario, comparación
+Las catorce pruebas cubren huellas conocidas, contenido vacío y binario, comparación
 con referencias en mayúsculas y espacios exteriores, diferencias de contenido,
 referencias inválidas, ejecución de consola, errores de lectura e importación
 independiente, reportes sin comparación, reportes con referencia o dos archivos,
-datos inválidos y nombres con saltos de línea. La sintaxis de JavaScript se puede
+datos inválidos, nombres con saltos de línea y los recursos del intérprete
+servidos por HTTP. La sintaxis de JavaScript se puede
 comprobar con Node.js:
 
 ```powershell
 node --check fileguard.js
 node --check fileguard-worker.js
+node tests/test_web.cjs
 ```
 
-Durante el desarrollo también se ejecutaron el worker y los manejadores de la
-interfaz en Node.js con Pyodide real y un DOM simulado. Se verificaron cálculo,
+La prueba de Node.js ejecuta el worker y los manejadores de la interfaz con
+Pyodide real y un DOM simulado. No necesita descargar dependencias. Verifica cálculo,
 comparación, referencias inválidas, cambio de archivo, límite de tamaño, error
 de lectura, fallo del worker, copia manual, comparación de dos archivos y el
 texto de los reportes generado como Blob para la descarga. También se comprobó
 la invalidación de comparaciones y reportes al cambiar las selecciones durante
 una operación. Esta comprobación no sustituye una
-revisión visual en un navegador, que sigue pendiente por la limitación de
-conexión de la herramienta utilizada.
+revisión en un navegador: importScripts y los controles se simulan. La prueba
+HTTP comprueba por separado la publicación local de los recursos. La conexión
+de la herramienta de navegador no estuvo disponible durante el desarrollo.
 
 ## Bitácora de colaboración con IA
 
@@ -236,7 +248,22 @@ con `git log --oneline`.
   temporales con Pyodide real, controles simulados y contenido de los Blobs de
   reporte. La descarga manual y la revisión visual en navegador siguen pendientes.
 
-La vinculación local y los commits locales no publican cambios en GitHub.
-La aplicación y el portafolio están preparados localmente; la revisión manual de
-la web y la publicación en GitHub Pages siguen pendientes. La foto y la
-presentación personal quedan pendientes por decisión del usuario.
+### 28 de noviembre de 2026 — corrección de la carga de Python
+
+- El usuario publicó el sitio y compartió una captura del fallo al cargar
+  `pyodide.js` mediante importScripts desde jsDelivr. La URL respondió HTTP 200
+  en la comprobación de desarrollo, por lo que no se atribuye el fallo a una
+  versión inexistente ni se afirma conocer qué impidió esa descarga en su navegador.
+- La prueba previa utilizaba Pyodide real, pero sustituía importScripts: no
+  cubría la descarga externa que falló. Se documentó esa limitación.
+- Se incluyeron los cinco archivos necesarios del intérprete en el repositorio
+  y se estableció explícitamente su ruta relativa al worker, para que todos se
+  sirvan desde el mismo origen que la página. Se conservaron las licencias y
+  se añadió `.nojekyll` para publicar los recursos sin transformarlos.
+- Se versionaron las URL del script y del worker para evitar reutilizar los
+  cargadores anteriores. Se incorporó una prueba HTTP del contenido de los
+  recursos y su tipo MIME, y se hizo reproducible la prueba Node.js en tests.
+
+El sitio ya está publicado en GitHub Pages. La comprobación manual completa de
+la aplicación en el navegador y la incorporación de foto y presentación personal
+siguen pendientes; estas últimas se aplazaron por decisión del usuario.

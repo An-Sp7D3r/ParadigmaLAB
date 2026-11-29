@@ -103,7 +103,7 @@ async function hashFile(file) {
 
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker("fileguard-worker.js");
+  worker = new Worker("fileguard-worker.js?v=local-runtime-1");
   worker.onmessage = ({ data }) => {
     const request = pending.get(data.id);
     if (!request) return;

@@ -1,10 +1,14 @@
 /* Python runs in a worker to keep the page responsive during hashing. */
-const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js";
+const PYODIDE_BASE_URL = new URL("./vendor/pyodide/", self.location.href).href;
 let runtime;
 
 async function initializePython() {
-  importScripts(PYODIDE_URL);
-  const python = await loadPyodide();
+  try {
+    importScripts(`${PYODIDE_BASE_URL}pyodide.js`);
+  } catch {
+    throw new Error("Could not load Python from this site. Reload the page and try again.");
+  }
+  const python = await loadPyodide({ indexURL: PYODIDE_BASE_URL });
   const response = await fetch("fileguard.py");
   if (!response.ok) throw new Error("Could not load fileguard.py.");
   python.FS.writeFile("fileguard.py", await response.text());
